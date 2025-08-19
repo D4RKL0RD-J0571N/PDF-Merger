@@ -1,32 +1,48 @@
+import tkinter as tk
+from tkinter import filedialog
 from pypdf import PdfReader, PdfWriter
 from tqdm import tqdm
+import os
 
-# PDF paths and order
-pdf1 = r"C:\Users\Jostin\Desktop\pdf 01.pdf"
-pdf2 = r"C:\Users\Jostin\Desktop\pdf 02.pdf"
-merge_order = [pdf1, pdf2]  # Change this to control merge order
+def main():
+    root = tk.Tk()
+    root.withdraw()  # Hide the main window
 
-writer = PdfWriter()
+    # Select multiple PDFs
+    merge_order = filedialog.askopenfilenames(
+        title="Select PDFs to Merge",
+        filetypes=[("PDF files", "*.pdf")]
+    )
 
-# First, count total pages to show proper progress
-total_pages = 0
-readers = []
+    if not merge_order:
+        print("⚠️ No files selected.")
+        return
 
-for file_path in merge_order:
-    reader = PdfReader(file_path)
-    readers.append(reader)
-    total_pages += len(reader.pages)
+    writer = PdfWriter()
+    total_pages = 0
+    readers = []
 
-# Merge with progress bar
-with tqdm(total=total_pages, desc="Merging PDFs", unit="page") as pbar:
-    for reader in readers:
-        for page in reader.pages:
-            writer.add_page(page)
-            pbar.update(1)
+    # Count pages
+    for file_path in merge_order:
+        reader = PdfReader(file_path)
+        readers.append(reader)
+        total_pages += len(reader.pages)
 
-# Save the result
-output_path = r"C:\Users\Jostin\Desktop\merged_output.pdf"
-with open(output_path, "wb") as f:
-    writer.write(f)
+    # Merge with progress bar
+    with tqdm(total=total_pages, desc="Merging PDFs", unit="page") as pbar:
+        for reader in readers:
+            for page in reader.pages:
+                writer.add_page(page)
+                pbar.update(1)
 
-print(f"\n✅ Merged PDF saved to: {output_path}")
+    # Save result
+    first_file = merge_order[0]
+    output_path = os.path.join(os.path.dirname(first_file), "merged_output.pdf")
+
+    with open(output_path, "wb") as f:
+        writer.write(f)
+
+    print(f"\n✅ Merged PDF saved to: {output_path}")
+
+if __name__ == "__main__":
+    main()
